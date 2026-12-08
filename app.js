@@ -872,6 +872,7 @@ function renderForm(){
   b.innerHTML=FORMS[fK].f(fV).map(f=>`<div class="fg">${fieldHtml(f,fV)}</div>`).join('');
   b.scrollTop=st;fillImgs('#fPh img')}
 function formSave(){
+  document.querySelectorAll('#fBody input[type=date],#fBody input[type=time]').forEach(el=>{if(el.dataset.n)fV[el.dataset.n]=el.value});fPend=false;
   for(const f of FORMS[fK].f(fV)){if(!f.req)continue;const v=fV[f.n];
     if(f.t==='money'?!(+v>0):!String(v==null?'':v).trim()){toast('Anh nhập “'+f.l.replace(/\s*\(.*\)/,'')+'” nhé');return}}
   const F=FORMS[fK];let id=fId||(F.id?F.id(fV):'e'+uid());
@@ -1316,9 +1317,13 @@ $('#menu').onclick=e=>{const b=e.target.closest('[data-m]');if(b)return menuAct(
 $('#fBody').addEventListener('input',e=>{const el=e.target,n=el.dataset.n;if(!n||el.type==='checkbox'||el.tagName==='SELECT')return;
   if(el.dataset.money){fV[n]=parseMoney(el.value);const h=$(`[data-mh="${n}"]`);if(h)h.textContent=fV[n]?'= '+fmt(fV[n]):'Gõ tắt được: 50k = 50.000đ, 2tr = 2.000.000đ'}
   else fV[n]=el.value});
+let fPend=false;
+$('#fBody').addEventListener('focusout',e=>{const el=e.target;if(fPend&&(el.type==='date'||el.type==='time')){fPend=false;setTimeout(()=>{if(fK)renderForm()},0)}});
 $('#fBody').addEventListener('change',e=>{const el=e.target,n=el.dataset.n;if(!n)return;
   if(el.type==='checkbox'){fV[n]=el.checked;if(fK==='habit'&&n==='rem'&&el.checked&&!fV.rt)fV.rt=/ngủ/i.test(fV.name||'')?'23:00':'08:00';renderForm()}
-  else if(el.tagName==='SELECT'||el.type==='date'||el.type==='time'){fV[n]=el.value;renderForm()}
+  else if(el.tagName==='SELECT'){fV[n]=el.value;renderForm()}
+  // ngày/giờ: iOS bắn 'change' ngay khi xoay bánh xe — chỉ cập nhật giá trị, vẽ lại khi đóng bảng chọn (blur)
+  else if(el.type==='date'||el.type==='time'){fV[n]=el.value;fPend=true;if(el.type==='date'){const g=el.closest('.fg'),h=g&&g.querySelector('.fh');if(h)h.textContent=el.value?dateHint(el.value):''}}
   else if(el.dataset.money)el.value=fV[n]?fmtN(fV[n]):''});
 $('#fBody').addEventListener('click',async e=>{let b;
   if(b=e.target.closest('[data-chip]')){fV[b.dataset.chip]=b.dataset.v;
