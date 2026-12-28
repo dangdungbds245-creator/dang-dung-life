@@ -319,7 +319,15 @@ nav button.on i{filter:none;opacity:1}
 .lunpick span{color:var(--mute);white-space:nowrap}
 #fBody .lunpick select{flex:1;width:auto;min-width:0;font-size:1.15em;font-weight:600;text-align:center;text-align-last:center}
 #light{position:fixed;inset:0;z-index:70;background:#000e;display:flex;align-items:center;justify-content:center}
-#light img{max-width:96%;max-height:92%;border-radius:8px}
+#light{touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+#light img{max-width:100%;max-height:100%;border-radius:4px;transform-origin:center center;will-change:transform;-webkit-user-drag:none}
+#light.zoomed img{border-radius:0;cursor:grab}
+#lbClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:#fff3;color:#fff;font-size:22px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2}
+.lbnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:12px;background:#fff2;color:#fff;font-size:34px;z-index:2}
+#lbPrev{left:8px}#lbNext{right:8px}#light.zoomed .lbnav{display:none}
+#lbCount{position:absolute;top:calc(22px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fffc;font-size:.9em;pointer-events:none}
+#lbHint{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff8;font-size:.78em;pointer-events:none}
+#light.zoomed #lbHint{display:none}
 #menu{position:fixed;inset:0;z-index:31;background:#0006;display:flex;align-items:flex-end;justify-content:center}
 .mpanel{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
 .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
@@ -565,7 +573,7 @@ nav button.on i{filter:none;opacity:1}
   </div>
 </div>
 <div id="menu" class="hidden"><div class="mpanel"><div class="mgrid" id="mGrid"></div><button class="btn ghost" id="mClose">Đóng</button></div></div>
-<div id="light" class="hidden"><img id="lightImg" alt=""></div>
+<div id="light" class="hidden"><img id="lightImg" alt="" draggable="false"><button id="lbClose" aria-label="Đóng">✕</button><button id="lbPrev" class="lbnav" aria-label="Ảnh trước">‹</button><button id="lbNext" class="lbnav" aria-label="Ảnh sau">›</button><div id="lbCount"></div><div id="lbHint">Chụm 2 ngón hoặc chạm 2 lần để phóng to</div></div>
 <div id="toast"></div>
 
 <script src="data.js"></script>

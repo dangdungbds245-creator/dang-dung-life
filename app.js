@@ -1335,7 +1335,7 @@ $('#fBody').addEventListener('click',async e=>{let b;
   if(b=e.target.closest('[data-clear]')){fV[b.dataset.clear]='';if(b.dataset.clear==='due')fV.time='';return renderForm()}
   if(b=e.target.closest('[data-fx]')){fV.photos=fV.photos.filter(i=>i!==b.dataset.fx);return renderForm()}
   if(e.target.closest('[data-act="fphoto"]')){picking=true;$('#fFile').click();setTimeout(()=>picking=false,120000);return}
-  const i=e.target.closest('#fPh img');if(i){$('#lightImg').src=i.src;$('#light').classList.remove('hidden')}});
+  const i=e.target.closest('#fPh img');if(i)lbFrom('#fPh img',i)});
 $('#fFile').onchange=async e=>{picking=false;
   for(const f of e.target.files){try{const d=await resize(f),id=uid();await pPut(id,d);pCache[id]=d;fV.photos.push(id);fAdded.push(id)}catch{toast('Không đọc được ảnh')}}
   e.target.value='';renderForm()};
@@ -1347,7 +1347,7 @@ $('#fDel').onclick=()=>{if(FORMS[fK].del&&FORMS[fK].del(fId)===false)return;if(!
 // đọc
 $('#rClose').onclick=()=>$('#reader').classList.add('hidden');
 $('#rEdit').onclick=()=>{$('#reader').classList.add('hidden');if(readCtx.k==='vault')openForm('vault',readCtx.id);else openEntry(readCtx.id)};
-$('#rPh').onclick=e=>{const i=e.target.closest('img');if(i){$('#lightImg').src=i.src;$('#light').classList.remove('hidden')}};
+$('#rPh').onclick=e=>{const i=e.target.closest('img');if(i)lbFrom('#rPh img',i)};
 // trình viết nhật ký
 $('#moods').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;mood=mood===i?null:i;drawMoods()};
 $('#eBody').oninput=count;
@@ -1365,8 +1365,48 @@ $('#pFile').onchange=async e=>{picking=false;
   e.target.value='';drawPhotos()};
 $('#photos').onclick=async e=>{
   const x=e.target.closest('[data-x]');if(x){curPh=curPh.filter(i=>i!==x.dataset.x);drawPhotos();return}
-  const i=e.target.closest('img');if(i){$('#lightImg').src=await pUrl(i.dataset.p);$('#light').classList.remove('hidden')}};
-$('#light').onclick=()=>$('#light').classList.add('hidden');
+  const i=e.target.closest('img');if(i)lbFrom('#photos img',i)};
+/* xem ảnh: chụm 2 ngón phóng to, chạm 2 lần để phóng/thu, kéo khi đã phóng, vuốt ngang sang ảnh khác, nút ✕ để đóng */
+const LB={s:1,x:0,y:0,list:[],i:0};
+const lbImg=()=>$('#lightImg');
+function lbApply(anim){const im=lbImg();im.style.transition=anim?'transform .22s ease':'none';im.style.transform=`translate(${LB.x}px,${LB.y}px) scale(${LB.s})`;$('#light').classList.toggle('zoomed',LB.s>1.01)}
+function lbClamp(){const im=lbImg(),mx=Math.max(0,(im.offsetWidth*LB.s-innerWidth)/2),my=Math.max(0,(im.offsetHeight*LB.s-innerHeight)/2);
+  LB.x=Math.max(-mx,Math.min(mx,LB.x));LB.y=Math.max(-my,Math.min(my,LB.y))}
+function lbReset(anim){LB.s=1;LB.x=LB.y=0;lbApply(anim)}
+function lbNav(){const n=LB.list.length;$('#lbPrev').classList.toggle('hidden',n<2||LB.i<=0);$('#lbNext').classList.toggle('hidden',n<2||LB.i>=n-1);$('#lbCount').textContent=n>1?`${LB.i+1} / ${n}`:''}
+async function lbShow(j){LB.i=j;const im=LB.list[j];lbReset();lbImg().src=im.dataset.p&&!(im.src||'').startsWith('data:')&&!(im.src||'').startsWith('blob:')?(await pUrl(im.dataset.p))||im.src:im.src;lbNav()}
+function lbFrom(sel,el){LB.list=[...document.querySelectorAll(sel)];$('#light').classList.remove('hidden');lbShow(Math.max(0,LB.list.indexOf(el)))}
+function lbGo(d){const j=LB.i+d;if(j>=0&&j<LB.list.length)lbShow(j)}
+function lbClose(){$('#light').classList.add('hidden');lbReset();lbImg().removeAttribute('src')}
+function lbZoomAt(cx,cy,ns){const fx=cx-innerWidth/2,fy=cy-innerHeight/2,r=ns/LB.s;LB.x=fx-(fx-LB.x)*r;LB.y=fy-(fy-LB.y)*r;LB.s=ns;if(ns<=1.01){LB.s=1;LB.x=LB.y=0}lbClamp();lbApply(true)}
+(()=>{const L=$('#light');let g=null,lastTap=0,moved=false;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),mid=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2});
+  let lastTouch=0;
+  L.addEventListener('touchstart',e=>{lastTouch=Date.now();if(e.target.closest('button'))return;const t=e.touches;moved=false;
+    if(t.length===2)g={pinch:1,d0:dist(t),s0:LB.s,m0:mid(t),x0:LB.x,y0:LB.y};
+    else if(t.length===1)g={px:t[0].clientX,py:t[0].clientY,x0:LB.x,y0:LB.y}},{passive:true});
+  L.addEventListener('touchmove',e=>{if(!g)return;e.preventDefault();const t=e.touches;
+    if(g.pinch&&t.length===2){const m=mid(t),ns=Math.max(1,Math.min(5,g.s0*dist(t)/g.d0)),fx=g.m0.x-innerWidth/2,fy=g.m0.y-innerHeight/2,r=ns/g.s0;
+      LB.s=ns;LB.x=fx-(fx-g.x0)*r+(m.x-g.m0.x);LB.y=fy-(fy-g.y0)*r+(m.y-g.m0.y);lbClamp();lbApply();moved=true}
+    else if(!g.pinch&&t.length===1){const dx=t[0].clientX-g.px,dy=t[0].clientY-g.py;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;
+      if(LB.s>1.01){LB.x=g.x0+dx;LB.y=g.y0+dy;lbClamp();lbApply()}
+      else{LB.x=dx;LB.y=Math.max(0,dy);lbApply()}}},{passive:false});
+  L.addEventListener('touchend',e=>{if(!g||e.touches.length)return;const c=e.changedTouches[0],was=g;g=null;
+    if(was.pinch){if(LB.s<1.05)lbReset(true);return}
+    const dx=c.clientX-was.px,dy=c.clientY-was.py;
+    if(LB.s<=1.01){
+      if(moved&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){const d=dx<0?1:-1;if(LB.i+d>=0&&LB.i+d<LB.list.length){lbGo(d);return}}
+      if(moved&&dy>110&&Math.abs(dy)>Math.abs(dx)){lbClose();return}
+      if(moved){lbReset(true);return}}
+    if(!moved){const now=Date.now();if(now-lastTap<300){lastTap=0;lbZoomAt(c.clientX,c.clientY,LB.s>1.01?1:2.5)}else lastTap=now}});
+  // máy tính: con lăn để phóng, nhấp đúp, kéo chuột khi đã phóng
+  L.addEventListener('wheel',e=>{e.preventDefault();lbZoomAt(e.clientX,e.clientY,Math.max(1,Math.min(5,LB.s*(e.deltaY<0?1.15:1/1.15))))},{passive:false});
+  L.addEventListener('dblclick',e=>{if(Date.now()-lastTouch>1000&&!e.target.closest('button'))lbZoomAt(e.clientX,e.clientY,LB.s>1.01?1:2.5)});
+  let md=null;L.addEventListener('mousedown',e=>{if(LB.s>1.01&&e.target===lbImg()){e.preventDefault();md={px:e.clientX,py:e.clientY,x0:LB.x,y0:LB.y}}});
+  addEventListener('mousemove',e=>{if(!md)return;LB.x=md.x0+e.clientX-md.px;LB.y=md.y0+e.clientY-md.py;lbClamp();lbApply()});
+  addEventListener('mouseup',()=>md=null);
+  addEventListener('keydown',e=>{if(L.classList.contains('hidden'))return;if(e.key==='Escape')lbClose();if(e.key==='ArrowRight')lbGo(1);if(e.key==='ArrowLeft')lbGo(-1)});
+  $('#lbClose').onclick=lbClose;$('#lbPrev').onclick=()=>lbGo(-1);$('#lbNext').onclick=()=>lbGo(1);})();
 // tiết khí
 $('#tkClose').onclick=()=>$('#tkSheet').classList.add('hidden');
 $('#tkPrev').onclick=()=>{tkView--;tkOpen=null;renderTk();$('#tkList').scrollTop=0};
